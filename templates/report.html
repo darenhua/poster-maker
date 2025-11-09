@@ -1,0 +1,2702 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.title }} - Research Analysis{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="Research analysis for {{ report.industry }}{% if report.geography %} in {{ report.geography }}{% endif %}">
+<meta property="og:title" content="{{ report.title }}">
+<meta property="og:description" content="AI-generated research synthesis for {{ report.industry }}">
+<meta property="og:type" content="article">
+<style>
+/* Modern Research Interface Layout */
+.research-interface {
+    display: grid;
+    grid-template-columns: 280px 1fr 400px;
+    gap: 24px;
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 24px;
+    min-height: calc(100vh - 200px);
+}
+
+/* Left Sidebar - TOC */
+.toc-sidebar {
+    position: sticky;
+    top: 24px;
+    height: fit-content;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+}
+
+.toc-sidebar-card {
+    background: white;
+    border: 2px solid var(--light-border);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.toc-title-main {
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+    font-family: 'FT System Mono', monospace;
+}
+
+.toc-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.toc-link {
+    display: block;
+    padding: 8px 12px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+
+.toc-link:hover {
+    background: var(--gray-bg);
+    color: var(--primary-color);
+    border-left-color: var(--primary-color);
+}
+
+.toc-link.active {
+    background: var(--primary-light);
+    color: var(--primary-color);
+    font-weight: 600;
+    border-left-color: var(--primary-color);
+}
+
+/* Main Content Area */
+.content-main {
+    background: white;
+    border: 2px solid var(--light-border);
+    border-radius: 8px;
+    padding: 48px;
+    min-height: 600px;
+}
+
+/* Right Sidebar - Enhanced Research Panel */
+.research-sidebar {
+    position: sticky;
+    top: 24px;
+    height: fit-content;
+    max-height: calc(100vh - 100px);
+    display: flex;
+    flex-direction: column;
+}
+
+.research-sidebar-card {
+    background: white;
+    border: 2px solid var(--light-border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 100px);
+}
+
+/* Tab Navigation */
+.research-tabs {
+    display: flex;
+    border-bottom: 2px solid var(--light-border);
+    background: var(--gray-bg);
+    border-radius: 8px 8px 0 0;
+}
+
+.research-tab {
+    flex: 1;
+    padding: 14px 12px;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'FT System Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 3px solid transparent;
+}
+
+.research-tab:hover {
+    background: rgba(0, 102, 255, 0.05);
+    color: var(--primary-color);
+}
+
+.research-tab.active {
+    background: white;
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+}
+
+/* Tab Content */
+.tab-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.tab-pane {
+    display: none;
+}
+
+.tab-pane.active {
+    display: block;
+}
+
+/* Search Box */
+.research-search {
+    margin-bottom: 16px;
+}
+
+.search-input-group {
+    position: relative;
+}
+
+.search-input-group input {
+    width: 100%;
+    padding: 10px 36px 10px 12px;
+    border: 2px solid var(--light-border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'FT System Mono', monospace;
+}
+
+.search-input-group input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.search-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray-text);
+    pointer-events: none;
+}
+
+/* References List */
+.references-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.reference-item {
+    padding: 12px;
+    background: var(--gray-bg);
+    border: 1px solid var(--light-border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.reference-item:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-color);
+    transform: translateX(2px);
+}
+
+.reference-number {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 24px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+.reference-url {
+    font-size: 12px;
+    color: var(--primary-color);
+    text-decoration: none;
+    word-break: break-all;
+    display: block;
+    margin-top: 4px;
+    pointer-events: auto;
+    cursor: pointer !important;
+    position: relative;
+    z-index: 10;
+}
+
+.reference-url:hover {
+    text-decoration: underline;
+    color: var(--signal);
+}
+
+.reference-url:active {
+    color: #0052cc;
+}
+
+/* Glossary Items */
+.glossary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.glossary-item {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--light-border);
+}
+
+.glossary-item:last-child {
+    border-bottom: none;
+}
+
+.glossary-term {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    font-family: 'FT System Mono', monospace;
+}
+
+.glossary-definition {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* Highlight when searching */
+.highlight-match {
+    background: var(--warning-color);
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+.search-highlight {
+    background: #fff59d;
+    padding: 2px 0;
+    border-radius: 2px;
+    font-weight: 500;
+}
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-secondary);
+}
+
+.empty-state-icon {
+    font-size: 48px;
+    color: var(--light-border);
+    margin-bottom: 16px;
+}
+
+/* ============================================
+   PHASE 2 FEATURES: KEY INSIGHTS & READING TIME
+   ============================================ */
+
+/* Reading Time Badge */
+.reading-time-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    background: var(--gray-bg);
+    border: 1px solid var(--light-border);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.reading-time-badge i {
+    color: var(--primary-color);
+    font-size: 11px;
+}
+
+/* Key Insights Panel */
+.key-insights-panel {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 32px;
+    color: white;
+    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.25);
+    animation: slideDown 0.5s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.key-insights-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: 'FT System Mono', monospace;
+}
+
+.key-insights-header i {
+    font-size: 20px;
+    color: #ffd700;
+}
+
+.key-insights-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.insight-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s ease;
+    cursor: pointer;
+    position: relative;
+}
+
+.insight-item:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.insight-item:active {
+    transform: translateX(4px) scale(0.98);
+}
+
+.insight-icon {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.insight-text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.6;
+    font-weight: 400;
+}
+
+/* Quick Actions Floating Toolbar */
+.quick-actions-toolbar {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1000;
+    animation: fadeInUp 0.5s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.quick-action-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 102, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 16px;
+}
+
+.quick-action-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+}
+
+.quick-action-btn.secondary {
+    background: var(--gray-text);
+    box-shadow: 0 4px 12px rgba(88, 96, 105, 0.3);
+}
+
+.quick-action-btn.secondary:hover {
+    box-shadow: 0 6px 20px rgba(88, 96, 105, 0.4);
+}
+
+.quick-action-btn.success {
+    background: #10b981;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.quick-action-btn.success:hover {
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+}
+
+/* Tooltip for quick actions */
+.quick-action-btn::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    right: 60px;
+    background: var(--index-black);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    font-weight: 500;
+}
+
+.quick-action-btn:hover::before {
+    opacity: 1;
+}
+
+/* Reading Progress Bar */
+.reading-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--light-border);
+    z-index: 9999;
+}
+
+.reading-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color), #667eea);
+    width: 0%;
+    transition: width 0.1s ease;
+}
+
+/* Responsive */
+@media (max-width: 1400px) {
+    .research-interface {
+        grid-template-columns: 240px 1fr 360px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .research-interface {
+        grid-template-columns: 1fr;
+    }
+    
+    .toc-sidebar,
+    .research-sidebar {
+        position: relative;
+        top: 0;
+        max-height: none;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="research-interface">
+    <!-- Left Sidebar: Table of Contents -->
+    <div class="toc-sidebar">
+        <div class="toc-sidebar-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a href="{{ url_for('index') }}" class="text-decoration-none" style="color: var(--text-secondary);">
+                    <i class="fas fa-arrow-left me-2"></i>Back
+                </a>
+                <small class="text-muted">{{ report.created_at }}</small>
+            </div>
+            <h6 class="toc-title-main">Contents</h6>
+            <nav class="toc-nav" id="toc-nav">
+                <!-- TOC items will be generated automatically -->
+            </nav>
+        </div>
+    </div>
+    
+    <!-- Main Content Area -->
+    <div class="content-main">
+        <!-- Header Section -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div style="flex: 1;">
+                    <h1 class="report-title mb-2">{{ report.title }}</h1>
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <div class="report-meta">
+                            <span class="badge bg-primary me-2">{{ report.industry }}</span>
+                            {% if report.geography %}
+                            <span class="badge bg-secondary">{{ report.geography }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="reading-time-badge" id="reading-time-badge">
+                            <i class="fas fa-clock me-1"></i>
+                            <span id="reading-time">Calculating...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('download_report', slug=report.slug) }}" 
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-download me-1"></i>Download
+                    </a>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="copyReportUrl()">
+                        <i class="fas fa-share me-1"></i>Share
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Key Insights Panel -->
+        <div class="key-insights-panel" id="key-insights-panel" style="display: none;">
+            <div class="key-insights-header">
+                <i class="fas fa-lightbulb me-2"></i>
+                <strong>Key Insights</strong>
+                <span class="badge bg-success ms-2" style="font-size: 10px;">AI-EXTRACTED</span>
+            </div>
+            <div class="key-insights-content" id="key-insights-content">
+                <!-- Insights will be populated by JavaScript -->
+            </div>
+        </div>
+        
+        <div id="report-content" class="report-content">
+            <!-- Content will be populated by JavaScript -->
+        </div>
+    </div>
+    
+    <!-- Right Sidebar: Research Panel -->
+    <div class="research-sidebar">
+        <div class="research-sidebar-card">
+            <!-- Tab Navigation -->
+            <div class="research-tabs">
+                <button class="research-tab active" data-tab="references">
+                    <i class="fas fa-link me-1"></i> References
+                </button>
+                <button class="research-tab" data-tab="glossary">
+                    <i class="fas fa-book me-1"></i> Glossary
+                </button>
+                <button class="research-tab" data-tab="search">
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+            
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- References Tab -->
+                <div class="tab-pane active" id="references-tab">
+                    <div class="research-search">
+                        <div class="search-input-group">
+                            <input type="text" 
+                                   id="references-search" 
+                                   placeholder="Filter references..."
+                                   autocomplete="off">
+                            <i class="fas fa-search search-icon"></i>
+                        </div>
+                    </div>
+                    <div id="references-list" class="references-list">
+                        <!-- References will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Glossary Tab -->
+                <div class="tab-pane" id="glossary-tab">
+                    <div class="research-search">
+                        <div class="search-input-group">
+                            <input type="text" 
+                                   id="glossary-search" 
+                                   placeholder="Search terms..."
+                                   autocomplete="off">
+                            <i class="fas fa-search search-icon"></i>
+                        </div>
+                    </div>
+                    <div id="glossary-list" class="glossary-list">
+                        <!-- Glossary will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Search Tab -->
+                <div class="tab-pane" id="search-tab">
+                    <div class="research-search">
+                        <div class="search-input-group">
+                            <input type="text" 
+                                   id="content-search" 
+                                   placeholder="Search in document..."
+                                   autocomplete="off">
+                            <i class="fas fa-search search-icon"></i>
+                        </div>
+                    </div>
+                    <div id="search-results">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <p>Enter keywords to search within the research document</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reading Progress Bar -->
+<div class="reading-progress-bar">
+    <div class="reading-progress-fill" id="reading-progress-fill"></div>
+</div>
+
+<!-- Quick Actions Floating Toolbar -->
+<div class="quick-actions-toolbar">
+    <button class="quick-action-btn success" data-tooltip="Back to Top" id="back-to-top-btn">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+    <button class="quick-action-btn" data-tooltip="Copy Link" onclick="copyReportUrl()">
+        <i class="fas fa-link"></i>
+    </button>
+    <button class="quick-action-btn secondary" data-tooltip="Print / Save PDF" onclick="window.print()">
+        <i class="fas fa-print"></i>
+    </button>
+    <button class="quick-action-btn secondary" data-tooltip="Text Size" id="text-size-btn">
+        <i class="fas fa-text-height"></i>
+    </button>
+</div>
+
+<!-- Share URL Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-share me-2"></i>Share Report
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Share this report using the link below:</p>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="share-url" readonly>
+                    <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard()">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+                <small class="text-muted">This report is publicly accessible via this URL.</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include marked.js for better markdown parsing -->
+<script src="https://cdn.jsdelivr.net/npm/marked@5.1.1/marked.min.js"></script>
+
+<!-- Pass basis data to JavaScript -->
+<script type="application/json" id="report-basis-data">
+{% if report.basis %}{{ report.basis | tojson | safe }}{% else %}[]{% endif %}
+</script>
+
+<!-- Pass raw markdown content to JavaScript -->
+<script type="text/plain" id="report-markdown-content">{{ report.content }}</script>
+
+<script>
+// Parse basis data from JSON script tag
+window.reportBasis = JSON.parse(document.getElementById('report-basis-data').textContent || '[]');
+console.log('Loaded basis data:', window.reportBasis);
+console.log('Number of basis entries:', window.reportBasis.length);
+
+// Store references and glossary globally
+window.reportReferences = [];
+window.reportGlossary = [];
+
+// Enhanced markdown formatting with table of contents generation
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🚀 DOMContentLoaded fired');
+    
+    const content = document.getElementById('report-content');
+    const markdownScript = document.getElementById('report-markdown-content');
+    
+    console.log('Content element:', content);
+    console.log('Markdown script element:', markdownScript);
+    
+    if (content && markdownScript) {
+        const markdownText = markdownScript.textContent || markdownScript.innerText;
+        
+        console.log('Markdown text length:', markdownText.length);
+        console.log('First 100 chars:', markdownText.substring(0, 100));
+        
+        // Configure marked options for better parsing
+        marked.setOptions({
+            breaks: true,
+            gfm: true, // GitHub Flavored Markdown
+            tables: true,
+            sanitize: false
+        });
+        
+        // Custom renderer to handle citations and add IDs to headings
+        const renderer = new marked.Renderer();
+        
+        // Override heading renderer to add IDs for TOC
+        renderer.heading = function(text, level) {
+            const escapedText = text.toLowerCase().replace(/[^\w\s]+/g, '').replace(/\s+/g, '-').replace(/^-+|-+$/g, '');
+            const id = `heading-${escapedText}`;
+            
+            // Apply proper heading classes based on level
+            let headingClass = 'report-heading';
+            if (level === 1) headingClass += ' text-orange';
+            else if (level === 2) headingClass += ' text-orange';
+            
+            return `<h${level} id="${id}" class="${headingClass}">${text}</h${level}>`;
+        };
+        
+        // Override table renderer for better styling
+        renderer.table = function(header, body) {
+            return `
+                <div class="table-responsive mb-4">
+                    <table class="table table-striped table-hover">
+                        <thead>${header}</thead>
+                        <tbody>${body}</tbody>
+                    </table>
+                </div>
+            `;
+        };
+        
+        // Override list renderer for better styling
+        renderer.listitem = function(text) {
+            return `<li class="mb-2">${text}</li>`;
+        };
+        
+        marked.use({ renderer });
+        
+        // Parse markdown content
+        let html = marked.parse(markdownText);
+        
+        // The content should contain references that we'll process with regex patterns below
+        
+        // Handle citations - convert [1], [2], etc. to clickable links
+        html = html.replace(/\[(\d+)\]/g, function(match, num) {
+            console.log(`Converting citation [${num}] to clickable link`);
+            return `<a href="#citation-${num}" class="citation-link" data-citation="${num}">[${num}]</a>`;
+        });
+        
+        console.log('Citation links created in HTML');
+        
+        // Skip all automatic reference processing to prevent duplicates
+        // Let the report content handle its own references naturally
+        console.log('Skipping reference pattern processing to avoid duplicates');
+        
+        // Set the processed HTML
+        content.innerHTML = html;
+        
+        // Debug: Show actual References section content after processing
+        setTimeout(() => {
+            console.log('Starting post-processing reference check...');
+            console.log('Current citation items:', document.querySelectorAll('.citation-item').length);
+            
+            // Look for References heading and everything after it
+            const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
+            console.log('Found headings:', Array.from(headings).map(h => h.textContent));
+            
+            let referencesHeading = null;
+            
+            for (const heading of headings) {
+                console.log('Checking heading:', heading.textContent);
+                const headingText = heading.textContent.toLowerCase().trim();
+                // Only match exact "references" or "citations", not headings that contain these words
+                if (headingText === 'references' || headingText === 'citations') {
+                    referencesHeading = heading;
+                    console.log('✅ Found References heading:', heading.textContent);
+                    break;
+                }
+            }
+            
+            if (referencesHeading) {
+                console.log('✅ Found References heading, checking if anchors already exist...');
+                
+                // Only process if no citation anchors exist yet
+                const existingAnchors = document.querySelectorAll('.citation-item').length;
+                if (existingAnchors === 0) {
+                    console.log('No existing anchors found, processing references...');
+                    manuallyProcessReferencesUnderHeading(referencesHeading);
+                } else {
+                    console.log(`Found ${existingAnchors} existing anchors, skipping to avoid duplicates`);
+                }
+            } else {
+                console.log('❌ No References heading found in DOM');
+            }
+        }, 100);
+        
+        // Skip all automatic reference creation - only use what's in the report content
+        console.log('Skipping automatic reference creation to avoid duplicates');
+        
+        console.log('HTML processed and set. Looking for citation elements...');
+        console.log('Citation links after processing:', document.querySelectorAll('.citation-link').length);
+        console.log('Citation items after processing:', document.querySelectorAll('.citation-item').length);
+        
+        // Generate table of contents
+        generateTableOfContents();
+        
+        // Extract and populate references from basis data
+        extractReferences();
+        
+        // Extract and populate glossary from content
+        extractGlossary();
+        
+        // Initialize all interactive features
+        initializeTabSwitching();
+        initializeSearch();
+        initializeSmoothScrolling();
+        initializeCitationHandlers(); // Add citation click handlers
+        
+        // Phase 2 Features
+        calculateReadingTime();
+        extractKeyInsights();
+        initializeQuickActions();
+        initializeReadingProgress();
+    }
+});
+
+// ============================================
+// TAB SWITCHING
+// ============================================
+function initializeTabSwitching() {
+    const tabs = document.querySelectorAll('.research-tab');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            const targetTab = this.getAttribute('data-tab');
+            
+            // Remove active class from all tabs and panes
+            tabs.forEach(t => t.classList.remove('active'));
+            tabPanes.forEach(p => p.classList.remove('active'));
+            
+            // Add active class to clicked tab and corresponding pane
+            this.classList.add('active');
+            document.getElementById(`${targetTab}-tab`).classList.add('active');
+            
+            console.log('Switched to tab:', targetTab);
+        });
+    });
+}
+
+// ============================================
+// REFERENCES EXTRACTION AND DISPLAY
+// ============================================
+function extractReferences() {
+    const referencesList = document.getElementById('references-list');
+    if (!referencesList) return;
+    
+    const reportContent = document.getElementById('report-content');
+    console.log('🔍 Looking for References section in report...');
+    
+    // Find the References heading and all content after it
+    const headings = reportContent.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    let referencesSection = null;
+    
+    for (const heading of headings) {
+        const headingText = heading.textContent.toLowerCase().trim();
+        if (headingText === 'references' || headingText === 'citations') {
+            referencesSection = heading;
+            console.log('📚 Found References section:', heading.textContent);
+            break;
+        }
+    }
+    
+    if (!referencesSection) {
+        console.log('❌ No References section found');
+        referencesList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-link"></i>
+                </div>
+                <p>No references found in this report</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Collect all elements after References heading until next major heading
+    const references = [];
+    let currentElement = referencesSection.nextElementSibling;
+    
+    while (currentElement && !currentElement.matches('h1, h2')) {
+        // Look for citation anchor tags or list items
+        if (currentElement.id && currentElement.id.startsWith('citation-')) {
+            // This is a citation element (e.g., <p id="citation-1">)
+            const citationNum = currentElement.id.replace('citation-', '');
+            const content = currentElement.innerHTML;
+            const textContent = currentElement.textContent;
+            
+            // Extract URL from the content
+            const urlMatch = content.match(/href=["'](https?:\/\/[^"']+)["']/);
+            const url = urlMatch ? urlMatch[1] : textContent.match(/https?:\/\/[^\s\])\>]+/)?.[0];
+            
+            if (url) {
+                // Extract title (text before the URL)
+                let title = textContent.split('http')[0].trim();
+                title = title.replace(/^\d+\.\s*/, '').trim(); // Remove leading number
+                if (!title || title.length < 5) {
+                    title = extractTitleFromUrl(url);
+                }
+                
+                references.push({
+                    num: citationNum,
+                    url: url,
+                    title: title,
+                    html: content // Store original HTML with link formatting
+                });
+                
+                console.log(`✅ Found reference [${citationNum}]: ${title}`);
+            }
+        }
+        
+        // Also check for links within lists or paragraphs
+        const links = currentElement.querySelectorAll('a[href^="http"]');
+        links.forEach(link => {
+            const url = link.href;
+            // Check if this URL is already captured
+            if (!references.find(r => r.url === url)) {
+                const parent = link.closest('li, p');
+                const text = parent ? parent.textContent : link.textContent;
+                const num = text.match(/^\s*(\d+)\./)?.[1] || (references.length + 1);
+                let title = text.split('http')[0].trim().replace(/^\d+\.\s*/, '');
+                if (!title || title.length < 5) {
+                    title = link.textContent || extractTitleFromUrl(url);
+                }
+                
+                references.push({
+                    num: num,
+                    url: url,
+                    title: title,
+                    html: link.outerHTML
+                });
+                console.log(`✅ Found reference [${num}]: ${title}`);
+            }
+        });
+        
+        currentElement = currentElement.nextElementSibling;
+    }
+    
+    // Store globally for search
+    window.reportReferences = references;
+    
+    console.log(`✅ Total references found: ${references.length}`);
+    
+    if (references.length === 0) {
+        referencesList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-link"></i>
+                </div>
+                <p>No references found in this report</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Display references using the exact HTML from the report
+    let html = '';
+    references.forEach((ref, index) => {
+        html += `
+            <div class="reference-item" data-ref-index="${index}">
+                <span class="reference-number">${ref.num}</span>
+                <div style="flex: 1;">
+                    <div class="reference-content">${ref.html}</div>
+                </div>
+            </div>
+        `;
+    });
+    
+    referencesList.innerHTML = html;
+    
+    // Ensure all links in the sidebar are clickable
+    setTimeout(() => {
+        document.querySelectorAll('#references-list a[href^="http"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent parent handlers
+                console.log('📎 Opening reference URL:', this.href);
+            });
+            // Ensure proper styling
+            link.style.pointerEvents = 'auto';
+            link.style.cursor = 'pointer';
+            link.style.position = 'relative';
+            link.style.zIndex = '10';
+        });
+        console.log('✅ All reference links made clickable');
+    }, 100);
+}
+
+function extractTitleFromReference(refText, url) {
+    // Remove the URL and number from text to get title
+    let title = refText.replace(/^\d+\.\s*/, '').replace(url, '').trim();
+    
+    // Remove common trailing artifacts
+    title = title.replace(/\s+$/, '').replace(/\.$/, '');
+    
+    // If title is empty or too short, extract from URL
+    if (!title || title.length < 5) {
+        title = extractTitleFromUrl(url);
+    }
+    
+    // Truncate if too long
+    if (title.length > 80) {
+        title = title.substring(0, 77) + '...';
+    }
+    
+    return title || 'Research Source';
+}
+
+function extractTitleFromUrl(url) {
+    try {
+        const urlObj = new URL(url);
+        const hostname = urlObj.hostname.replace('www.', '');
+        return hostname.split('.')[0].charAt(0).toUpperCase() + hostname.split('.')[0].slice(1);
+    } catch {
+        return 'Source';
+    }
+}
+
+// ============================================
+// GLOSSARY EXTRACTION AND DISPLAY
+// ============================================
+function extractGlossary() {
+    const glossaryList = document.getElementById('glossary-list');
+    if (!glossaryList) return;
+    
+    const reportContent = document.getElementById('report-content');
+    if (!reportContent) return;
+    
+    console.log('🔍 Extracting ACRONYMS ONLY from report...');
+    
+    const text = reportContent.textContent;
+    const glossaryTerms = [];
+    const seenTerms = new Set();
+    
+    // ============================================
+    // EXTRACT ACRONYMS ONLY
+    // ============================================
+    
+    // METHOD 1: "Full Name (ABC)" pattern
+    const pattern1 = /([A-Z][A-Za-z\s\-]{5,80})\s*\(([A-Z]{2,8})\)/g;
+    let match;
+    while ((match = pattern1.exec(text)) !== null) {
+        const fullName = match[1].trim();
+        const acronym = match[2].trim();
+        
+        // Skip common non-acronyms
+        const skip = ['USA', 'UK', 'US', 'EU'];
+        if (skip.includes(acronym)) continue;
+        
+        if (!seenTerms.has(acronym.toLowerCase())) {
+            glossaryTerms.push({
+                term: acronym,
+                definition: fullName,
+                quality: 10
+            });
+            seenTerms.add(acronym.toLowerCase());
+            console.log(`✅ ACRONYM: ${acronym} = ${fullName}`);
+        }
+    }
+    
+    // METHOD 2: "ABC (Full Name)" pattern
+    const pattern2 = /\b([A-Z]{2,8})\s*\(([A-Za-z][A-Za-z\s\-]{5,80})\)/g;
+    while ((match = pattern2.exec(text)) !== null) {
+        const acronym = match[1].trim();
+        const fullName = match[2].trim();
+        
+        // Skip common non-acronyms
+        const skip = ['USA', 'UK', 'US', 'EU', 'CEO', 'CTO', 'CFO'];
+        if (skip.includes(acronym)) continue;
+        
+        if (!seenTerms.has(acronym.toLowerCase())) {
+            glossaryTerms.push({
+                term: acronym,
+                definition: fullName,
+                quality: 10
+            });
+            seenTerms.add(acronym.toLowerCase());
+            console.log(`✅ ACRONYM: ${acronym} = ${fullName}`);
+        }
+    }
+    
+    // METHOD 3: Find standalone acronyms and try to find their definition nearby
+    const acronymPattern = /\b([A-Z]{2,8})\b/g;
+    const acronyms = new Set();
+    while ((match = acronymPattern.exec(text)) !== null) {
+        const acronym = match[1];
+        // Must be 2-8 capital letters, not already found
+        if (acronym.length >= 2 && acronym.length <= 8 && !seenTerms.has(acronym.toLowerCase())) {
+            acronyms.add(acronym);
+        }
+    }
+    
+    // For each acronym, search for explicit definitions
+    acronyms.forEach(acronym => {
+        if (seenTerms.has(acronym.toLowerCase())) return;
+        
+        // Skip very common acronyms that don't need definition
+        const skipCommon = ['USA', 'UK', 'US', 'EU', 'CEO', 'CTO', 'CFO', 'API', 'URL', 'HTTP', 'HTTPS', 
+                           'PDF', 'HTML', 'CSS', 'JSON', 'XML', 'SQL', 'AI', 'ML', 'IT'];
+        if (skipCommon.includes(acronym)) return;
+        
+        // Look for patterns like "ABC stands for", "ABC is short for", "ABC means"
+        const definitionPatterns = [
+            new RegExp(`${acronym}\\s+(?:stands for|is short for|means|represents)\\s+([^.!?]{5,100})[.!?]`, 'i'),
+            new RegExp(`${acronym}\\s+is\\s+(?:a|an|the)?\\s*([^.!?]{10,100})[.!?]`, 'i')
+        ];
+        
+        for (const pattern of definitionPatterns) {
+            const defMatch = text.match(pattern);
+            if (defMatch) {
+                const definition = defMatch[1].trim().replace(/^(?:a|an|the)\s+/i, '');
+                if (definition.length >= 5) {
+                    glossaryTerms.push({
+                        term: acronym,
+                        definition: definition,
+                        quality: 9
+                    });
+                    seenTerms.add(acronym.toLowerCase());
+                    console.log(`✅ ACRONYM: ${acronym} = ${definition}`);
+                    return;
+                }
+            }
+        }
+    });
+    
+    // ============================================
+    // SORT AND DISPLAY ACRONYMS ONLY
+    // ============================================
+    glossaryTerms.sort((a, b) => {
+        // Sort by quality, then alphabetically
+        if (a.quality !== b.quality) return b.quality - a.quality;
+        return a.term.localeCompare(b.term);
+    });
+    
+    window.reportGlossary = glossaryTerms;
+    
+    console.log(`✅ FINAL GLOSSARY: ${glossaryTerms.length} acronyms found`);
+    
+    if (glossaryTerms.length === 0) {
+        glossaryList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="fas fa-book"></i></div>
+                <p>No acronyms found in this report</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let glossaryHtml = '';
+    glossaryTerms.forEach(item => {
+        glossaryHtml += `
+            <div class="glossary-item">
+                <div class="glossary-term">
+                    ${item.term}
+                    <span style="background: #3b82f6; color: white; font-size: 9px; padding: 2px 6px; border-radius: 3px; margin-left: 6px;">ACRONYM</span>
+                </div>
+                <div class="glossary-definition">${item.definition}</div>
+            </div>
+        `;
+    });
+    
+    glossaryList.innerHTML = glossaryHtml;
+}
+
+function extractTechnicalTerms(text) {
+    // This function is deprecated - using extractGlossary() instead
+    return [];
+}
+
+// ============================================
+// SEARCH FUNCTIONALITY
+// ============================================
+function initializeSearch() {
+    // References search
+    const referencesSearch = document.getElementById('references-search');
+    if (referencesSearch) {
+        referencesSearch.addEventListener('input', function(e) {
+            filterReferences(e.target.value);
+        });
+    }
+    
+    // Glossary search
+    const glossarySearch = document.getElementById('glossary-search');
+    if (glossarySearch) {
+        glossarySearch.addEventListener('input', function(e) {
+            filterGlossary(e.target.value);
+        });
+    }
+    
+    // Content search
+    const contentSearch = document.getElementById('content-search');
+    if (contentSearch) {
+        contentSearch.addEventListener('input', function(e) {
+            searchContent(e.target.value);
+        });
+    }
+}
+
+function filterReferences(query) {
+    const referenceItems = document.querySelectorAll('.reference-item');
+    const searchQuery = query.toLowerCase().trim();
+    
+    if (!searchQuery) {
+        referenceItems.forEach(item => item.style.display = 'flex');
+        return;
+    }
+    
+    let visibleCount = 0;
+    referenceItems.forEach(item => {
+        const text = item.textContent.toLowerCase();
+        if (text.includes(searchQuery)) {
+            item.style.display = 'flex';
+            visibleCount++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+    
+    console.log(`References filtered: ${visibleCount} visible out of ${referenceItems.length}`);
+}
+
+function filterGlossary(query) {
+    const glossaryItems = document.querySelectorAll('.glossary-item');
+    const searchQuery = query.toLowerCase().trim();
+    
+    if (!searchQuery) {
+        glossaryItems.forEach(item => item.style.display = 'block');
+        return;
+    }
+    
+    let visibleCount = 0;
+    glossaryItems.forEach(item => {
+        const text = item.textContent.toLowerCase();
+        if (text.includes(searchQuery)) {
+            item.style.display = 'block';
+            visibleCount++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+    
+    console.log(`Glossary filtered: ${visibleCount} visible out of ${glossaryItems.length}`);
+}
+
+function searchContent(query) {
+    const searchResults = document.getElementById('search-results');
+    const reportContent = document.getElementById('report-content');
+    
+    if (!query || query.trim().length < 3) {
+        searchResults.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-search"></i>
+                </div>
+                <p>Enter at least 3 characters to search</p>
+            </div>
+        `;
+        // Remove all highlights
+        removeHighlights();
+        return;
+    }
+    
+    const searchQuery = query.trim().toLowerCase();
+    const text = reportContent.textContent;
+    
+    // Find all matches
+    const matches = [];
+    const paragraphs = reportContent.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li');
+    
+    paragraphs.forEach((element, index) => {
+        const elementText = element.textContent;
+        const lowerText = elementText.toLowerCase();
+        
+        if (lowerText.includes(searchQuery)) {
+            // Get context around the match
+            const matchIndex = lowerText.indexOf(searchQuery);
+            const start = Math.max(0, matchIndex - 50);
+            const end = Math.min(elementText.length, matchIndex + searchQuery.length + 50);
+            const context = elementText.substring(start, end);
+            
+            matches.push({
+                element,
+                context,
+                fullText: elementText,
+                index
+            });
+        }
+    });
+    
+    console.log(`Found ${matches.length} matches for "${query}"`);
+    
+    // Display results
+    if (matches.length === 0) {
+        searchResults.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-search"></i>
+                </div>
+                <p>No matches found for "${query}"</p>
+            </div>
+        `;
+        removeHighlights();
+        return;
+    }
+    
+    let html = `<div class="search-results-list" style="padding: 16px;">`;
+    html += `<div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">${matches.length} result${matches.length > 1 ? 's' : ''} found</div>`;
+    
+    matches.forEach((match, index) => {
+        // Highlight the query in context
+        const highlightedContext = match.context.replace(
+            new RegExp(escapeRegExp(query), 'gi'),
+            '<span class="highlight-match">$&</span>'
+        );
+        
+        html += `
+            <div class="search-result-item" data-match-index="${index}" style="
+                padding: 12px;
+                border: 1px solid var(--light-border);
+                border-radius: 6px;
+                margin-bottom: 8px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            " onmouseover="this.style.borderColor='var(--primary-color)'" 
+               onmouseout="this.style.borderColor='var(--light-border)'">
+                <div style="font-size: 13px; line-height: 1.6; color: var(--text-primary);">
+                    ...${highlightedContext}...
+                </div>
+            </div>
+        `;
+    });
+    
+    html += `</div>`;
+    searchResults.innerHTML = html;
+    
+    // Add click handlers to scroll to matches
+    document.querySelectorAll('.search-result-item').forEach((item, index) => {
+        item.addEventListener('click', function() {
+            const match = matches[index];
+            if (match.element) {
+                match.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // Temporarily highlight the element
+                match.element.style.background = 'var(--warning-color)';
+                setTimeout(() => {
+                    match.element.style.background = '';
+                }, 2000);
+            }
+        });
+    });
+    
+    // Highlight all matches in content
+    highlightMatches(searchQuery);
+}
+
+function escapeRegExp(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlightMatches(query) {
+    // Remove existing highlights first
+    removeHighlights();
+    
+    const reportContent = document.getElementById('report-content');
+    const textNodes = getTextNodes(reportContent);
+    const regex = new RegExp(escapeRegExp(query), 'gi');
+    
+    textNodes.forEach(node => {
+        const text = node.textContent;
+        if (regex.test(text)) {
+            const span = document.createElement('span');
+            span.innerHTML = text.replace(regex, '<mark class="search-highlight">$&</mark>');
+            node.parentNode.replaceChild(span, node);
+        }
+    });
+}
+
+function removeHighlights() {
+    const highlights = document.querySelectorAll('.search-highlight');
+    highlights.forEach(highlight => {
+        const parent = highlight.parentNode;
+        parent.replaceChild(document.createTextNode(highlight.textContent), highlight);
+        parent.normalize(); // Merge adjacent text nodes
+    });
+}
+
+function getTextNodes(element) {
+    const textNodes = [];
+    const walk = document.createTreeWalker(
+        element,
+        NodeFilter.SHOW_TEXT,
+        {
+            acceptNode: function(node) {
+                // Skip script and style elements
+                if (node.parentElement.tagName === 'SCRIPT' || 
+                    node.parentElement.tagName === 'STYLE') {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                // Only accept text nodes with actual content
+                if (node.textContent.trim().length > 0) {
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+                return NodeFilter.FILTER_REJECT;
+            }
+        }
+    );
+    
+    let node;
+    while (node = walk.nextNode()) {
+        textNodes.push(node);
+    }
+    
+    return textNodes;
+}
+
+// ============================================
+// TABLE OF CONTENTS AND SCROLLING
+// ============================================
+function generateTableOfContents() {
+    // Only include H2 headings for a cleaner, more compact TOC
+    const headings = document.querySelectorAll('#report-content h2');
+    const tocNav = document.getElementById('toc-nav');
+    
+    if (headings.length === 0) {
+        return;
+    }
+    
+    let tocHTML = '<ul>';
+    
+    headings.forEach((heading, index) => {
+        const text = heading.textContent;
+        const id = heading.id || `heading-${index}`;
+        
+        if (!heading.id) {
+            heading.id = id;
+        }
+        
+        // Truncate long titles with ellipsis (max 50 characters)
+        const displayText = text.length > 50 ? text.substring(0, 47) + '...' : text;
+        
+        tocHTML += `
+            <li>
+                <a href="#${id}" class="toc-link" data-target="${id}" title="${text}">
+                    ${displayText}
+                </a>
+            </li>
+        `;
+    });
+    
+    tocHTML += '</ul>';
+    tocNav.innerHTML = tocHTML;
+}
+
+function initializeSmoothScrolling() {
+    console.log('🔗 Initializing smooth scrolling for TOC...');
+    
+    document.querySelectorAll('.toc-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('data-target');
+            const target = document.getElementById(targetId);
+            
+            console.log('TOC clicked:', targetId, 'Target element:', target);
+            
+            if (target) {
+                // Update active state
+                document.querySelectorAll('.toc-link').forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Smooth scroll to element (using window scroll, not container)
+                target.scrollIntoView({ 
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+                
+                // Add temporary highlight
+                target.style.background = 'rgba(0, 102, 255, 0.1)';
+                target.style.transition = 'background 0.3s ease';
+                setTimeout(() => {
+                    target.style.background = '';
+                }, 1500);
+                
+                console.log('✅ Scrolled to:', targetId);
+            } else {
+                console.error('❌ Target not found:', targetId);
+            }
+        });
+    });
+    
+    // Update active TOC item on scroll
+    window.addEventListener('scroll', updateActiveTocItem);
+    
+    console.log('✅ TOC smooth scrolling initialized');
+}
+
+function updateActiveTocItem() {
+    const headings = document.querySelectorAll('#report-content h2');
+    const tocLinks = document.querySelectorAll('.toc-link');
+    
+    if (!headings.length || !tocLinks.length) return;
+    
+    let activeHeading = null;
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    
+    headings.forEach(heading => {
+        const offsetTop = heading.getBoundingClientRect().top + scrollTop;
+        if (offsetTop <= scrollTop + 150) {
+            activeHeading = heading;
+        }
+    });
+    
+    if (activeHeading) {
+        tocLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('data-target') === activeHeading.id) {
+                link.classList.add('active');
+            }
+        });
+    }
+}
+
+function initializeCitationHandlers() {
+    console.log('🔗 Initializing citation click handlers...');
+    
+    // Wait a bit for DOM to be fully ready
+    setTimeout(() => {
+        const citationLinks = document.querySelectorAll('.citation-link, a[data-citation]');
+        console.log(`Found ${citationLinks.length} citation links`);
+        
+        citationLinks.forEach((link, index) => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                const citationId = this.getAttribute('data-citation') || 
+                                 this.textContent.match(/\d+/)?.[0];
+                
+                console.log(`📖 Citation [${citationId}] clicked`);
+                
+                // Try to find the reference element
+                const targetId = `citation-${citationId}`;
+                let target = document.getElementById(targetId);
+                
+                if (target) {
+                    // Scroll to the reference
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    
+                    // Highlight it
+                    target.style.background = '#fff59d';
+                    target.style.padding = '8px';
+                    target.style.borderRadius = '4px';
+                    target.style.transition = 'all 0.3s ease';
+                    
+                    setTimeout(() => {
+                        target.style.background = '';
+                        target.style.padding = '';
+                    }, 2500);
+                    
+                    console.log(`✅ Scrolled to reference [${citationId}]`);
+                } else {
+                    // Try to find in References section
+                    const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
+                    let referencesHeading = null;
+                    
+                    for (const heading of headings) {
+                        if (heading.textContent.toLowerCase().trim() === 'references' || 
+                            heading.textContent.toLowerCase().trim() === 'citations') {
+                            referencesHeading = heading;
+                            break;
+                        }
+                    }
+                    
+                    if (referencesHeading) {
+                        // Scroll to References section
+                        referencesHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        
+                        // Highlight the heading
+                        referencesHeading.style.background = '#fff59d';
+                        referencesHeading.style.padding = '8px';
+                        referencesHeading.style.borderRadius = '4px';
+                        
+                        setTimeout(() => {
+                            referencesHeading.style.background = '';
+                            referencesHeading.style.padding = '';
+                        }, 2000);
+                        
+                        console.log(`✅ Scrolled to References section (citation ${citationId} not found individually)`);
+                    } else {
+                        console.warn(`❌ Citation [${citationId}] target not found`);
+                        
+                        // Fallback: Show alert
+                        const alertDiv = document.createElement('div');
+                        alertDiv.style.cssText = `
+                            position: fixed;
+                            top: 80px;
+                            right: 24px;
+                            background: #ef4444;
+                            color: white;
+                            padding: 12px 20px;
+                            border-radius: 8px;
+                            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                            z-index: 10000;
+                            animation: slideIn 0.3s ease;
+                        `;
+                        alertDiv.textContent = `Reference [${citationId}] not found in document`;
+                        document.body.appendChild(alertDiv);
+                        
+                        setTimeout(() => alertDiv.remove(), 3000);
+                    }
+                }
+            });
+        });
+        
+        if (citationLinks.length > 0) {
+            console.log('✅ Citation handlers initialized');
+        } else {
+            console.warn('⚠️ No citation links found to initialize');
+        }
+    }, 500); // Wait 500ms for content to render
+}
+
+
+
+function copyReportUrl() {
+    const url = window.location.href;
+    document.getElementById('share-url').value = url;
+    const shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
+    shareModal.show();
+}
+
+function copyToClipboard() {
+    const shareUrl = document.getElementById('share-url');
+    shareUrl.select();
+    shareUrl.setSelectionRange(0, 99999);
+    
+    try {
+        document.execCommand('copy');
+        
+        // Show success feedback
+        const button = event.target.closest('button');
+        const originalHTML = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check text-success"></i>';
+        
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+        }, 2000);
+        
+    } catch (err) {
+        console.error('Failed to copy URL:', err);
+        alert('Failed to copy URL. Please copy manually.');
+    }
+}
+
+function showCitationDetails(citationId, url) {
+    // Find the basis entry that matches this URL
+    const basisEntry = findBasisByUrl(url);
+    
+    if (!basisEntry) {
+        // Fallback to scrolling if no basis data found
+        const target = document.getElementById(`citation-${citationId}`);
+        if (target) {
+            target.scrollIntoView({ block: 'center' });
+        }
+        return;
+    }
+    
+    // Populate basis sidebar with basis data
+    const basisBody = document.getElementById('basis-body');
+    basisBody.innerHTML = `
+        <div class="citation-details">
+            <div class="citation-url mb-3">
+                <h6>Source</h6>
+                <a href="${url}" target="_blank">
+                    <i class="fas fa-external-link-alt me-1"></i>
+                    ${url}
+                </a>
+            </div>
+            
+            ${basisEntry.excerpts && basisEntry.excerpts.length > 0 ? `
+                <div class="citation-excerpts mb-3">
+                    <h6>Key Excerpts</h6>
+                    ${basisEntry.excerpts.map(excerpt => `
+                        <blockquote class="blockquote-sm">
+                            <p>${excerpt}</p>
+                        </blockquote>
+                    `).join('')}
+                </div>
+            ` : ''}
+            
+            ${basisEntry.reasoning ? `
+                <div class="citation-reasoning mb-3">
+                    <h6>Reasoning</h6>
+                    <p>${basisEntry.reasoning}</p>
+                </div>
+            ` : ''}
+            
+            ${basisEntry.confidence ? `
+                <div class="citation-confidence">
+                    <h6>Confidence Level</h6>
+                    <span class="badge bg-${getConfidenceBadgeColor(basisEntry.confidence)}">
+                        ${basisEntry.confidence.toUpperCase()}
+                    </span>
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    // Show the basis sidebar
+    document.querySelector('.report-layout').classList.add('basis-open');
+}
+
+function findBasisByUrl(url) {
+    if (!window.reportBasis || !Array.isArray(window.reportBasis) || window.reportBasis.length === 0) {
+        console.log('No basis data available');
+        return null;
+    }
+    
+    console.log('Searching for URL:', url);
+    console.log('Available basis entries:', window.reportBasis.length);
+    
+    // The basis structure is: window.reportBasis[0].citations[...]
+    const basisEntry = window.reportBasis[0];
+    if (!basisEntry || !basisEntry.citations || !Array.isArray(basisEntry.citations)) {
+        console.log('No citations in basis data');
+        return null;
+    }
+    
+    console.log('Searching through', basisEntry.citations.length, 'citations');
+    
+    // First try exact match
+    for (let i = 0; i < basisEntry.citations.length; i++) {
+        const citation = basisEntry.citations[i];
+        if (citation.url === url) {
+            console.log('✅ Found exact matching citation:', citation.url);
+            return {
+                ...citation,
+                reasoning: basisEntry.reasoning,
+                confidence: basisEntry.confidence
+            };
+        }
+    }
+    
+    // If no exact match, try "contains" matching
+    console.log('🔄 No exact match, trying contains matching...');
+    for (let i = 0; i < basisEntry.citations.length; i++) {
+        const citation = basisEntry.citations[i];
+        
+        // Check if basis URL is contained in extracted URL (handles contaminated URLs like "platformAI")
+        if (url.includes(citation.url)) {
+            console.log('✅ Found basis URL contained in extracted URL:', citation.url);
+            return {
+                ...citation,
+                reasoning: basisEntry.reasoning,
+                confidence: basisEntry.confidence
+            };
+        }
+        
+        // Check if extracted URL is contained in basis URL (handles truncated URLs)
+        if (citation.url.includes(url)) {
+            console.log('✅ Found extracted URL contained in basis URL:', citation.url);
+            return {
+                ...citation,
+                reasoning: basisEntry.reasoning,
+                confidence: basisEntry.confidence
+            };
+        }
+    }
+    
+    console.log('❌ No matching citation found for URL:', url);
+    return null;
+}
+
+function getConfidenceBadgeColor(confidence) {
+    switch (confidence.toLowerCase()) {
+        case 'high': return 'success';
+        case 'medium': return 'warning';
+        case 'low': return 'danger';
+        default: return 'secondary';
+    }
+}
+
+function closeBasisSidebar() {
+    document.querySelector('.report-layout').classList.remove('basis-open');
+}
+
+function tryFindReferenceInRawContent(citationId) {
+    // If the processed references don't have anchors, try to find them in raw content
+    const reportContent = document.getElementById('report-content');
+    if (!reportContent) return;
+    
+    // Look for numbered references in the content
+    const allText = reportContent.textContent;
+    const lines = allText.split('\n');
+    
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        // Look for pattern like "1. Title URL" or "1. [Title](URL)"
+        const referenceMatch = line.match(new RegExp(`^${citationId}\\.\s*(.+)`));
+        if (referenceMatch) {
+            const referenceText = referenceMatch[1];
+            console.log(`Found reference ${citationId} in raw content:`, referenceText);
+            
+            // Extract URL from this line
+            const urlMatch = referenceText.match(/https?:\/\/[^\s\])\>]+/);
+            if (urlMatch && urlMatch[0]) {
+                const url = urlMatch[0];
+                console.log('Extracted URL from raw reference:', url);
+                showCitationDetails(citationId, url);
+                return;
+            }
+        }
+    }
+    
+    // FALLBACK: If no numbered reference found, get the Nth unique URL from basis data
+    console.log(`No reference ${citationId} found in text, using basis data fallback...`);
+    const basisEntry = window.reportBasis?.[0];
+    if (basisEntry?.citations) {
+        // Get unique URLs
+        const uniqueUrls = [];
+        const seenUrls = new Set();
+        
+        basisEntry.citations.forEach(citation => {
+            if (citation.url && !seenUrls.has(citation.url)) {
+                uniqueUrls.push(citation.url);
+                seenUrls.add(citation.url);
+            }
+        });
+        
+        // Get the URL for this citation number (1-indexed)
+        const citationIndex = parseInt(citationId) - 1;
+        if (citationIndex >= 0 && citationIndex < uniqueUrls.length) {
+            const url = uniqueUrls[citationIndex];
+            console.log(`Using basis fallback - citation ${citationId} maps to URL:`, url);
+            showCitationDetails(citationId, url);
+            return;
+        }
+    }
+    
+    console.log(`Could not find reference ${citationId} anywhere`);
+}
+
+function manuallyProcessReferencesUnderHeading(referencesHeading) {
+    console.log('🔍 Processing references under heading:', referencesHeading.tagName);
+    
+    // Get all elements after the References heading until next heading or end
+    let currentElement = referencesHeading.nextElementSibling;
+    let allReferencesText = '';
+    let elementCount = 0;
+    
+    console.log('Starting to collect elements after heading...');
+    
+    while (currentElement && elementCount < 50) { // Limit to prevent infinite loops
+        elementCount++;
+        console.log(`Element ${elementCount}:`, currentElement.tagName, currentElement.textContent?.substring(0, 50));
+        
+        // Stop if we hit another heading
+        if (/^H[1-6]$/i.test(currentElement.tagName)) {
+            console.log('Hit another heading, stopping collection');
+            break;
+        }
+        
+        // Collect text content
+        const text = currentElement.textContent || currentElement.innerText;
+        if (text.trim()) {
+            allReferencesText += text + '\n';
+        }
+        
+        currentElement = currentElement.nextElementSibling;
+    }
+    
+    console.log('Total elements processed:', elementCount);
+    console.log('References content under heading (first 800 chars):', allReferencesText.substring(0, 800));
+    
+    // Try different approaches to parse references
+    let references = [];
+    
+    // Approach 1: Look for numbered references first
+    const lines = allReferencesText.split('\n').filter(line => line.trim());
+    console.log('Processing references manually, found lines:', lines.length);
+    console.log('First 5 lines:', lines.slice(0, 5));
+    
+    let foundNumberedReferences = false;
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        const match = line.match(/^(\d+)\.\s*(.+)/);
+        if (match) {
+            foundNumberedReferences = true;
+            const num = parseInt(match[1]);
+            const text = match[2];
+            references.push({ num, text });
+        }
+    }
+    
+    // Approach 2: If no numbered references, try to split by URLs and add numbers
+    if (!foundNumberedReferences) {
+        console.log('❌ No numbered references found, trying URL-based splitting...');
+        
+        // Split by URLs - look for pattern like "Title. https://..."
+        const urlPattern = /https?:\/\/[^\s]+/g;
+        const urlMatches = allReferencesText.match(urlPattern);
+        console.log('Found URLs:', urlMatches?.length || 0);
+        
+        if (urlMatches && urlMatches.length > 0) {
+            // Split content by URLs to extract titles
+            const parts = allReferencesText.split(/(https?:\/\/[^\s]+)/);
+            console.log('Split parts:', parts.length);
+            
+            let refNum = 1;
+            for (let i = 0; i < parts.length - 1; i += 2) {
+                const title = parts[i].trim();
+                const url = parts[i + 1];
+                
+                if (title && url && url.startsWith('http')) {
+                    // Clean up title (remove trailing dots, etc.)
+                    const cleanTitle = title.replace(/\.$/, '').trim();
+                    if (cleanTitle) {
+                        const fullText = `${cleanTitle}. ${url}`;
+                        references.push({ num: refNum, text: fullText });
+                        console.log(`📝 Created reference ${refNum}: ${cleanTitle.substring(0, 50)}...`);
+                        refNum++;
+                    }
+                }
+            }
+        }
+    }
+    
+    console.log(`Found ${references.length} references to create`);
+    
+    // Create anchor elements for all found references
+    let citationCount = 0;
+    for (const ref of references) {
+        const { num, text } = ref;
+        
+        console.log(`✅ Creating reference anchor for citation ${num}:`, text.substring(0, 100));
+        
+        // Check if anchor already exists to prevent duplicates
+        const existing = document.getElementById(`citation-${num}`);
+        if (existing) {
+            console.log(`⚠️ Anchor citation-${num} already exists, skipping duplicate creation`);
+            continue;
+        }
+        
+            // Create HIDDEN anchor element for JavaScript functionality only
+            const refDiv = document.createElement('div');
+            refDiv.id = `citation-${num}`;
+            refDiv.className = 'citation-item';
+            refDiv.style.display = 'none'; // Hidden from view but accessible to JavaScript
+            refDiv.innerHTML = `<strong>[${num}]</strong> ${text}`;
+            
+            // Insert as hidden element (anywhere in the DOM is fine since it's invisible)
+            document.body.appendChild(refDiv);
+            console.log(`✅ Successfully created HIDDEN citation anchor: citation-${num}`);
+        citationCount++;
+    }
+    
+    console.log(`🎯 Manually created ${citationCount} reference anchors total`);
+}
+
+function createNumberedReferencesFromBasis() {
+    const reportContent = document.getElementById('report-content');
+    if (!reportContent || !window.reportBasis?.[0]?.citations) return;
+    
+    // Get unique URLs from basis data
+    const uniqueUrls = [];
+    const seenUrls = new Set();
+    
+    window.reportBasis[0].citations.forEach(citation => {
+        if (citation.url && !seenUrls.has(citation.url)) {
+            uniqueUrls.push(citation.url);
+            seenUrls.add(citation.url);
+        }
+    });
+    
+    console.log(`Creating ${uniqueUrls.length} numbered references from basis data`);
+    
+    // Create a references section
+    const referencesSection = document.createElement('div');
+    referencesSection.innerHTML = '<h2>References</h2>';
+    
+    uniqueUrls.forEach((url, index) => {
+        const num = index + 1;
+        const refDiv = document.createElement('div');
+        refDiv.id = `citation-${num}`;
+        refDiv.className = 'citation-item';
+        refDiv.innerHTML = `<strong>[${num}]</strong> <a href="${url}" target="_blank">${url}</a>`;
+        referencesSection.appendChild(refDiv);
+        console.log(`Created numbered reference ${num}: ${url}`);
+    });
+    
+    reportContent.appendChild(referencesSection);
+    console.log('Numbered references section created from basis data');
+}
+
+// ============================================
+// PHASE 2 FEATURES IMPLEMENTATION
+// ============================================
+
+// Calculate and display reading time
+function calculateReadingTime() {
+    const reportContent = document.getElementById('report-content');
+    if (!reportContent) return;
+    
+    const text = reportContent.textContent;
+    const words = text.trim().split(/\s+/).length;
+    const readingSpeed = 200; // Average words per minute for technical content
+    const minutes = Math.ceil(words / readingSpeed);
+    
+    const readingTimeElement = document.getElementById('reading-time');
+    if (readingTimeElement) {
+        readingTimeElement.textContent = `${minutes} min read • ${words.toLocaleString()} words`;
+    }
+    
+    console.log(`📖 Reading time: ${minutes} minutes (${words} words)`);
+}
+
+// Extract and display key insights
+function extractKeyInsights() {
+    const reportContent = document.getElementById('report-content');
+    const insightsPanel = document.getElementById('key-insights-panel');
+    const insightsContent = document.getElementById('key-insights-content');
+    
+    if (!reportContent || !insightsPanel || !insightsContent) return;
+    
+    console.log('🔍 Extracting key insights with navigation...');
+    
+    const insights = [];
+    const text = reportContent.textContent;
+    
+    // Pattern 1: Look for sentences with strong indicators (with element reference)
+    const strongIndicators = [
+        /(?:key findings?|main findings?|importantly?|significantly?|critically?)[:\s]+([^.!?]{30,200})[.!?]/gi,
+        /(?:results? show|evidence suggests?|data indicates?|research demonstrates?)[:\s]+([^.!?]{30,200})[.!?]/gi,
+        /(?:breakthrough|novel|innovative|unprecedented)[:\s]+([^.!?]{30,200})[.!?]/gi
+    ];
+    
+    // Find the actual elements containing these insights
+    const allElements = reportContent.querySelectorAll('p, h2, h3, li');
+    
+    allElements.forEach(element => {
+        const elementText = element.textContent;
+        
+        strongIndicators.forEach(pattern => {
+            const matches = elementText.match(pattern);
+            if (matches && insights.length < 5) {
+                matches.forEach(match => {
+                    // Extract the key part after the indicator
+                    const keyPart = match.replace(/^(?:key findings?|main findings?|importantly?|significantly?|critically?|results? show|evidence suggests?|data indicates?|research demonstrates?|breakthrough|novel|innovative|unprecedented)[:\s]+/gi, '').trim();
+                    
+                    if (keyPart.length >= 30 && !insights.some(i => i.text === keyPart)) {
+                        insights.push({ 
+                            text: keyPart, 
+                            type: 'finding',
+                            element: element,
+                            fullText: elementText
+                        });
+                        console.log(`✅ Found key finding: ${keyPart.substring(0, 50)}...`);
+                    }
+                });
+            }
+        });
+    });
+    
+    // Pattern 2: Look for conclusion statements
+    allElements.forEach(element => {
+        const elementText = element.textContent;
+        const conclusionMatch = elementText.match(/(?:in conclusion|to conclude|our findings suggest|this suggests that)[:\s]+([^.!?]{30,200})[.!?]/gi);
+        
+        if (conclusionMatch && insights.length < 5) {
+            conclusionMatch.forEach(match => {
+                const keyPart = match.replace(/^(?:in conclusion|to conclude|our findings suggest|this suggests that)[:\s]+/gi, '').trim();
+                
+                if (keyPart.length >= 30 && !insights.some(i => i.text === keyPart)) {
+                    insights.push({ 
+                        text: keyPart, 
+                        type: 'conclusion',
+                        element: element,
+                        fullText: elementText
+                    });
+                    console.log(`✅ Found conclusion: ${keyPart.substring(0, 50)}...`);
+                }
+            });
+        }
+    });
+    
+    // Pattern 3: Extract from headings that contain "Summary", "Conclusion", or "Key"
+    const headings = reportContent.querySelectorAll('h2, h3');
+    headings.forEach(heading => {
+        const headingText = heading.textContent.toLowerCase();
+        if (headingText.includes('summary') || headingText.includes('conclusion') || 
+            headingText.includes('key') || headingText.includes('finding')) {
+            
+            // Get the paragraph immediately after this heading
+            let nextElement = heading.nextElementSibling;
+            while (nextElement && insights.length < 5) {
+                if (nextElement.tagName === 'P') {
+                    const text = nextElement.textContent.trim();
+                    if (text.length >= 50 && text.length <= 250 && !insights.some(i => i.text === text)) {
+                        insights.push({ 
+                            text, 
+                            type: 'summary',
+                            element: nextElement,
+                            fullText: text,
+                            heading: heading
+                        });
+                        console.log(`✅ Found summary insight: ${text.substring(0, 50)}...`);
+                        break;
+                    }
+                }
+                if (nextElement.tagName.match(/^H[1-6]$/)) break; // Stop at next heading
+                nextElement = nextElement.nextElementSibling;
+            }
+        }
+    });
+    
+    // Pattern 4: Find sentences with numbers/statistics (often key data)
+    allElements.forEach(element => {
+        const elementText = element.textContent;
+        const statsMatch = elementText.match(/([^.!?]*\d+%[^.!?]*)[.!?]/gi);
+        
+        if (statsMatch && insights.length < 5) {
+            statsMatch.forEach(match => {
+                const insight = match.replace(/[.!?]$/, '').trim();
+                
+                if (insight.length >= 30 && insight.length <= 200 && !insights.some(i => i.text === insight)) {
+                    insights.push({ 
+                        text: insight, 
+                        type: 'statistic',
+                        element: element,
+                        fullText: elementText
+                    });
+                    console.log(`✅ Found statistic: ${insight.substring(0, 50)}...`);
+                }
+            });
+        }
+    });
+    
+    console.log(`✅ Total insights extracted: ${insights.length}`);
+    
+    // Display insights with click handlers
+    if (insights.length === 0) {
+        console.log('No key insights found');
+        return;
+    }
+    
+    let html = '';
+    insights.slice(0, 5).forEach((insight, index) => {
+        // Create unique ID for this insight's target element
+        const targetId = `insight-target-${index}`;
+        
+        // Add ID to the target element if it doesn't have one
+        if (insight.element && !insight.element.id) {
+            insight.element.id = targetId;
+        }
+        
+        html += `
+            <div class="insight-item" data-target="${insight.element ? (insight.element.id || targetId) : ''}" style="cursor: pointer;">
+                <div class="insight-icon">${index + 1}</div>
+                <div class="insight-text">${insight.text}</div>
+                <i class="fas fa-arrow-right ms-2" style="font-size: 12px; opacity: 0.6;"></i>
+            </div>
+        `;
+    });
+    
+    insightsContent.innerHTML = html;
+    insightsPanel.style.display = 'block';
+    
+    // Add click handlers to navigate to insights
+    document.querySelectorAll('.insight-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const targetId = this.getAttribute('data-target');
+            if (targetId) {
+                const targetElement = document.getElementById(targetId);
+                if (targetElement) {
+                    // Smooth scroll to element
+                    targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    
+                    // Highlight the element temporarily
+                    targetElement.style.background = 'rgba(255, 215, 0, 0.2)';
+                    targetElement.style.transition = 'background 0.3s ease';
+                    targetElement.style.padding = '12px';
+                    targetElement.style.borderRadius = '6px';
+                    
+                    setTimeout(() => {
+                        targetElement.style.background = '';
+                        setTimeout(() => {
+                            targetElement.style.padding = '';
+                        }, 300);
+                    }, 2000);
+                    
+                    console.log(`📍 Navigated to insight: ${targetId}`);
+                }
+            }
+        });
+    });
+    
+    console.log('✅ Click handlers added to insights');
+}
+
+// Initialize Quick Actions
+function initializeQuickActions() {
+    // Back to top button
+    const backToTopBtn = document.getElementById('back-to-top-btn');
+    if (backToTopBtn) {
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+    
+    // Text size control
+    const textSizeBtn = document.getElementById('text-size-btn');
+    let currentSize = 1; // Default size multiplier
+    
+    if (textSizeBtn) {
+        textSizeBtn.addEventListener('click', () => {
+            const reportContent = document.getElementById('report-content');
+            if (!reportContent) return;
+            
+            // Cycle through sizes: 1.0 -> 1.1 -> 1.2 -> 0.9 -> 1.0
+            const sizes = [1.0, 1.1, 1.2, 0.9];
+            const currentIndex = sizes.indexOf(currentSize);
+            currentSize = sizes[(currentIndex + 1) % sizes.length];
+            
+            reportContent.style.fontSize = `${currentSize}em`;
+            
+            // Visual feedback
+            textSizeBtn.innerHTML = `<i class="fas fa-text-height"></i>`;
+            setTimeout(() => {
+                textSizeBtn.innerHTML = `<i class="fas fa-check"></i>`;
+            }, 100);
+            setTimeout(() => {
+                textSizeBtn.innerHTML = `<i class="fas fa-text-height"></i>`;
+            }, 500);
+            
+            console.log(`Text size adjusted to ${currentSize}x`);
+        });
+    }
+    
+    console.log('✅ Quick actions initialized');
+}
+
+// Initialize Reading Progress Bar
+function initializeReadingProgress() {
+    const progressFill = document.getElementById('reading-progress-fill');
+    if (!progressFill) return;
+    
+    window.addEventListener('scroll', () => {
+        const windowHeight = window.innerHeight;
+        const documentHeight = document.documentElement.scrollHeight;
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        
+        const scrollPercentage = (scrollTop / (documentHeight - windowHeight)) * 100;
+        progressFill.style.width = `${Math.min(scrollPercentage, 100)}%`;
+    });
+    
+    console.log('✅ Reading progress bar initialized');
+}
+
+// Print styles
+window.addEventListener('beforeprint', function() {
+    document.body.classList.add('printing');
+});
+
+window.addEventListener('afterprint', function() {
+    document.body.classList.remove('printing');
+});
+</script>
+
+<style>
+/* Print styles */
+@media print {
+    .btn-group, .breadcrumb, nav, footer {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    .card-header {
+        background: none !important;
+        border: none !important;
+    }
+    
+    body.printing {
+        font-size: 12pt;
+        line-height: 1.5;
+    }
+}
+
+/* Additional content styling */
+.report-content ul {
+    padding-left: 1.5rem;
+}
+
+.report-content li {
+    margin-bottom: 0.75rem;
+}
+
+/* Fix number range formatting issues */
+.report-content em,
+.report-content strong {
+    font-weight: inherit; /* Prevent bold/italic from affecting number formatting */
+}
+
+.report-content code {
+    font-style: normal; /* Ensure inline code doesn't get italicized */
+    font-weight: normal;
+    background: var(--gray-bg);
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+/* Hide citation anchor elements - they're only for JavaScript functionality */
+.citation-item {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+/* Three Column Layout */
+.report-layout {
+    display: flex;
+    gap: 0;
+    height: calc(100vh - 160px);
+    border: 1px solid var(--light-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* Table of Contents Column */
+.toc-column {
+    width: 280px;
+    background: var(--gray-bg);
+    border-right: 1px solid var(--light-border);
+    flex-shrink: 0;
+}
+
+.toc-container {
+    padding: 1rem;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.toc-title {
+    font-weight: 600;
+    color: var(--index-black);
+    margin-bottom: 0.75rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.toc-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.toc-nav li {
+    margin-bottom: 0.25rem;
+}
+
+.toc-nav a {
+    display: block;
+    padding: 0.4rem 0.65rem;
+    color: var(--gray-text);
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+
+.toc-nav a:hover,
+.toc-nav a.active {
+    background: var(--signal);
+    color: white;
+}
+
+/* Report Content Column */
+.report-column {
+    flex: 1;
+    min-width: 0;
+}
+
+.report-container {
+    height: 100%;
+    overflow-y: auto;
+    padding: 2rem;
+    background: white;
+}
+
+.report-content {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Basis Sidebar Column */
+.basis-column {
+    width: 0;
+    overflow: hidden;
+    background: white;
+    border-left: 1px solid var(--light-border);
+    transition: width 0.3s ease;
+    flex-shrink: 0;
+}
+
+.report-layout.basis-open .basis-column {
+    width: 350px;
+}
+
+.basis-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.basis-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--light-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    background: var(--gray-bg);
+}
+
+.basis-header h6 {
+    color: var(--index-black);
+    margin: 0;
+    font-weight: 500;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.basis-header .btn-close {
+    filter: none;
+    opacity: 0.8;
+}
+
+.basis-header .btn-close:hover {
+    opacity: 1;
+}
+
+.basis-body {
+    padding: 1.5rem;
+    overflow-y: auto;
+    flex: 1;
+    color: var(--index-black);
+}
+
+/* Content Styling */
+.report-content h1 {
+    color: var(--signal);
+    font-size: 2rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    line-height: 1.2;
+}
+
+.report-content h2 {
+    color: var(--signal);
+    font-size: 1.5rem;
+    font-weight: 500;
+    margin: 2rem 0 1rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--signal);
+}
+
+.report-content h3 {
+    color: var(--index-black);
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin: 1.5rem 0 1rem 0;
+}
+
+.report-content p {
+    line-height: 1.7;
+    margin-bottom: 1.2rem;
+    text-align: justify;
+}
+
+.report-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2rem 0;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.report-content table th {
+    background: var(--gray-bg);
+    color: var(--index-black);
+    padding: 1rem;
+    text-align: left;
+    font-weight: 500;
+}
+
+.report-content table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--light-border);
+}
+
+.report-content table tr:hover {
+    background: var(--gray-bg);
+}
+
+/* Citation Links */
+.citation-link {
+    color: var(--signal);
+    text-decoration: none;
+    font-weight: 500;
+    padding: 0.1rem 0.3rem;
+    border-radius: 3px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.citation-link:hover {
+    background: var(--signal);
+    color: white;
+}
+
+/* Citation Details in Sidebar */
+.citation-details {
+    color: var(--index-black);
+}
+
+.citation-details h6 {
+    color: var(--signal);
+    margin-bottom: 0.8rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.citation-url a {
+    color: var(--gray-text);
+    text-decoration: none;
+    font-size: 0.9rem;
+    word-break: break-all;
+}
+
+.citation-url a:hover {
+    color: var(--index-black);
+    text-decoration: underline;
+}
+
+.blockquote-sm {
+    border-left: 3px solid var(--signal);
+    padding-left: 1rem;
+    margin: 1rem 0;
+    background: var(--gray-bg);
+    border-radius: 0 0.25rem 0.25rem 0;
+}
+
+.blockquote-sm p {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--index-black);
+}
+
+.citation-reasoning p {
+    font-size: 0.9rem;
+    color: var(--gray-text);
+    line-height: 1.5;
+}
+
+/* Responsive design */
+@media (max-width: 1024px) {
+    .toc-column {
+        width: 220px;
+    }
+    
+    .report-layout.basis-open .basis-column {
+        width: 300px;
+    }
+}
+
+@media (max-width: 768px) {
+    .report-layout {
+        flex-direction: column;
+        height: calc(100vh - 120px);
+    }
+    
+    .toc-column {
+        width: 100%;
+        order: 3;
+        height: 150px;
+        flex-shrink: 0;
+    }
+    
+    .report-column {
+        order: 1;
+        flex: 1;
+        min-height: 0;
+    }
+    
+    .basis-column {
+        order: 2;
+        width: 100% !important;
+        height: 0;
+        transition: height 0.3s ease;
+    }
+    
+    .report-layout.basis-open .basis-column {
+        height: 250px;
+    }
+    
+    .report-container {
+        padding: 1rem;
+    }
+    
+    .toc-container,
+    .basis-body {
+        padding: 1rem;
+    }
+}
+</style>
+{% endblock %}

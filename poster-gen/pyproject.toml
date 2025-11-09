@@ -8,6 +8,7 @@ dependencies = [
     "pptagent-pptx>=0.0.1",
     "pydantic>=2.12.4",
     "python-pptx>=1.0.2",
+    "openai>=1.0.0",
 ]
 
 [tool.uv.workspace]

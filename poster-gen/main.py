@@ -12,14 +12,15 @@ class Shape:
     width: float
     height: float
     # Additional properties from python-pptx API
-    rotation: float = 0.0  # Degrees of clockwise rotation
-    vertical_anchor: str = None  # Vertical alignment of text (top, middle, bottom)
-    word_wrap: bool = None  # Whether text wraps within shape bounds
-    # Font properties from TextFrame/Font API
-    font_size: float = None  # Font size in points
-    bold: bool = None  # Whether text is bold
-    font_color: str = None  # Font color as RGB hex string (e.g., "FF0000")
-    font_fill: str = None  # Font fill type (e.g., "solid", "gradient")
+    rotation: float = 0.0 
+    vertical_anchor: str = None 
+    word_wrap: bool = None 
+   
+    font_size: float = None 
+    bold: bool = None 
+    font_color: str = None 
+    font_fill: str = None 
+    text: str = None 
 
 # this breaks down the slide into logical groups of things that need to be researched
 # a logical group is fillable itself, or contains things that are fillable.
@@ -56,6 +57,7 @@ def schema_to_dict_for_llm(schema: Schema | Fillable) -> dict:
                 "bold": schema.shape.bold,
                 "font_color": schema.shape.font_color,
                 "font_fill": schema.shape.font_fill,
+                "text": schema.shape.text,
             },
         }
     else:
@@ -84,7 +86,7 @@ def import_powerpoint(file_path) -> list[Shape]:
         if hasattr(shape, 'text_frame'):
             vertical_anchor = str(shape.text_frame.vertical_anchor) if hasattr(shape.text_frame, 'vertical_anchor') and shape.text_frame.vertical_anchor is not None else None
             word_wrap = shape.text_frame.word_wrap if hasattr(shape.text_frame, 'word_wrap') else None
-            
+            text = shape.text_frame.text if hasattr(shape.text_frame, 'text') else None
             # Extract font properties from first paragraph/run if available
             if hasattr(shape.text_frame, 'paragraphs') and len(shape.text_frame.paragraphs) > 0:
                 first_para = shape.text_frame.paragraphs[0]
@@ -125,7 +127,8 @@ def import_powerpoint(file_path) -> list[Shape]:
             font_size=font_size,
             bold=bold,
             font_color=font_color,
-            font_fill=font_fill
+            font_fill=font_fill,
+            text=text
         ))
         print(shape.name, shape.shape_type)
     

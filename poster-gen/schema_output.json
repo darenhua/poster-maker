@@ -1,0 +1,78 @@
+{
+  "type": "schema",
+  "group_description": null,
+  "groups": [
+    {
+      "type": "fillable",
+      "reason_fillable": "Flat structure - no clear hierarchy",
+      "shape": {
+        "name": "object 10",
+        "shape_type": 17,
+        "top": 12529525,
+        "left": 503664,
+        "width": 6051550,
+        "height": 1102995
+      }
+    },
+    {
+      "type": "fillable",
+      "reason_fillable": "Flat structure - no clear hierarchy",
+      "shape": {
+        "name": "object 23",
+        "shape_type": 17,
+        "top": 12699506,
+        "left": 13570382,
+        "width": 6082030,
+        "height": 360680
+      }
+    },
+    {
+      "type": "fillable",
+      "reason_fillable": "Flat structure - no clear hierarchy",
+      "shape": {
+        "name": "object 25",
+        "shape_type": 19,
+        "top": 2869521,
+        "left": 7972183,
+        "width": 4258943,
+        "height": 2482215
+      }
+    },
+    {
+      "type": "fillable",
+      "reason_fillable": "Flat structure - no clear hierarchy",
+      "shape": {
+        "name": "object 51",
+        "shape_type": 5,
+        "top": 5558843,
+        "left": 7974925,
+        "width": 4260850,
+        "height": 1770380
+      }
+    },
+    {
+      "type": "fillable",
+      "reason_fillable": "Flat structure - no clear hierarchy",
+      "shape": {
+        "name": "object 76",
+        "shape_type": 13,
+        "top": 11921428,
+        "left": 8687620,
+        "width": 2741873,
+        "height": 2192104
+      }
+    },
+    {
+      "type": "fillable",
+      "reason_fillable": "Flat structure - no clear hierarchy",
+      "shape": {
+        "name": "object 78",
+        "shape_type": 6,
+        "top": 8937349,
+        "left": 8518514,
+        "width": 3007360,
+        "height": 1036319
+      }
+    }
+  ]
+}

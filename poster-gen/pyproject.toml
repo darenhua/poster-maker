@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "pptagent-pptx>=0.0.1",
+    "pydantic>=2.12.4",
     "python-pptx>=1.0.2",
 ]
 

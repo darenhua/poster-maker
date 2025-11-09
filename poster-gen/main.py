@@ -36,9 +36,9 @@ class Fillable:
     shape: Shape
 
 
-def schema_to_dict_for_llm(schema: Schema | Fillable) -> dict:
+def schema_to_dict_for_llm(schema):
     """Recursively serialize Schema dataclass to a dictionary suitable for JSON."""
-    if isinstance(schema, Fillable):
+    if hasattr(schema, 'reason_fillable'):  # It's a Fillable
         return {
             "type": "fillable",
             "reason_fillable": schema.reason_fillable,
@@ -60,12 +60,14 @@ def schema_to_dict_for_llm(schema: Schema | Fillable) -> dict:
                 "text": schema.shape.text,
             },
         }
-    else:
+    elif hasattr(schema, 'group_description'):  # It's a Schema
         return {
             "type": "schema",
             "group_description": schema.group_description,
             "groups": [schema_to_dict_for_llm(group) for group in schema.groups],
         }
+    else:
+        raise TypeError(f"Expected Schema or Fillable, got {type(schema)}: {schema}")
     
 # import powerpoint code:
 def import_powerpoint(file_path) -> list[Shape]:
@@ -138,23 +140,109 @@ def import_powerpoint(file_path) -> list[Shape]:
 
 # turn powerpoint hierarchy into schema:
 def hierarchy_to_schema(shapes: list[Shape]) -> Schema:
-    with open("slide_as_json.json", "r") as f:
-        slides_as_json = f.read()
+    """Build hierarchical tree from PowerPoint shapes using simple line-by-line markdown reading."""
+    import os
+    from services.font_analyzer import extract_font_categories
+    from services.llm_interface import LLMInterface
+    from services.markdown_hierarchy import (
+        read_markdown_hierarchy,
+        assign_ownership_from_shapes,
+        match_shape_to_hierarchy,
+        normalize_text
+    )
+    from services.tree_builder import build_tree_from_ownership, ShapeWithOwnership
+    from services.validation import validate_schema_tree
+
+    # Step 1: Load markdown
     with open("slide_as_md.md", "r") as f:
         slides_as_md = f.read()
 
-    # basically in a bfs way, we want to pick out children of the current node:
-    root_schema = Schema(groups=[], group_description="")
-    for shape in shapes:
-        if shape.shape_type == "group":
-            root_schema.groups.append(hierarchy_to_schema(shape.children))
+    print("[1] Loaded markdown file")
+
+    # Step 2: Extract font categories from shapes
+    text_shapes = [s for s in shapes if s.shape_type.startswith('TEXT_BOX') or s.shape_type.startswith('PLACEHOLDER')]
+    shapes_data = [
+        {
+            'shape_id': s.shape_id,
+            'name': s.name,
+            'font_size': s.font_size,
+            'bold': s.bold,
+            'text': s.text or s.name,
+        }
+        for s in text_shapes
+    ]
+
+    font_categories = extract_font_categories(shapes_data)
+    print(f"[2] Found {len(font_categories)} unique font categories")
+
+    # Step 3: Get font categorization (from Phase 1.5)
+    api_key = os.getenv("OPENAI_API_KEY")
+
+    llm = LLMInterface(api_key=api_key, md_content=slides_as_md)
+    font_mapping = llm.categorize_font_styles(font_categories)
+    print("[3] Font categorization completed via LLM")
+    
+
+
+def fallback_font_mapping(font_categories):
+    """Fallback heuristic for font categorization."""
+    mapping = {}
+    for cat in font_categories:
+        key = (cat.font_size, cat.is_bold)
+        if cat.font_size >= 24 and cat.is_bold:
+            mapping[key] = ('header', 1)
+        elif cat.font_size >= 18 and cat.is_bold:
+            mapping[key] = ('header', 2)
+        elif cat.font_size >= 14 and cat.is_bold:
+            mapping[key] = ('header', 3)
         else:
-            root_schema.groups.append(Fillable(reason_fillable="", shape=shape))
+            mapping[key] = ('content', None)
+    return mapping
 
-    text = json.dumps(schema_to_dict_for_llm(root_schema))
 
-    print(text)
-    return root_schema
+def pretty_print_font_categories(shapes: list[Shape]):
+    """Pretty print all font categories and their associated text values."""
+    from services.font_analyzer import extract_font_categories
+
+    # Get only text shapes
+    text_shapes = [s for s in shapes if s.shape_type.startswith('TEXT_BOX') or s.shape_type.startswith('PLACEHOLDER')]
+
+    # Prepare shapes data
+    shapes_data = [
+        {
+            'shape_id': s.shape_id,
+            'name': s.name,
+            'font_size': s.font_size,
+            'bold': s.bold,
+            'text': s.text or s.name,
+        }
+        for s in text_shapes
+    ]
+
+    # Extract font categories
+    font_categories = extract_font_categories(shapes_data)
+
+    # Group shapes by font category
+    category_groups = {}
+    for shape_data in shapes_data:
+        key = (shape_data['font_size'], shape_data['bold'] if shape_data['bold'] is not None else False)
+        if key not in category_groups:
+            category_groups[key] = []
+        category_groups[key].append(shape_data['text'])
+
+    # Print results
+    print("\n=== Font Categories and Text Values ===\n")
+    for cat in font_categories:
+        category_name = f"Font {cat.font_size}pt {'Bold' if cat.is_bold else 'Regular'}"
+        key = (cat.font_size, cat.is_bold)
+
+        print(f"<{category_name}>")
+        if key in category_groups:
+            for text in category_groups[key]:
+                # Clean up text for display (limit to single line)
+                display_text = text.replace('\n', ' ')[:100]
+                print(f"  {display_text}")
+        print(f"</{category_name}>\n")
 
 
 def schema_to_research_tasks(schema: Schema) -> list[str]:
@@ -178,8 +266,8 @@ def fill_fillables(fillables: list[Fillable]) -> list[Fillable]:
 
 def main():
     prs = import_powerpoint("poster.pptx")
-    hierarchy_to_schema(prs)
-    print(prs)
+    pretty_print_font_categories(prs)
+    # hierarchy_to_schema(prs)
 
 
 if __name__ == "__main__":

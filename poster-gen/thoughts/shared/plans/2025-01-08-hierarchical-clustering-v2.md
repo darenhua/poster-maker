@@ -440,8 +440,8 @@ def normalize_match(text1: Optional[str], text2: Optional[str]) -> bool:
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Module imports: `python -c "from services.tree_builder import build_tree_from_ownership"`
-- [ ] Normalize match works: `python -c "from services.tree_builder import normalize_match; print(normalize_match('Test', 'test'))"`
+- [x] Module imports: `python -c "from services.tree_builder import build_tree_from_ownership"`
+- [x] Normalize match works: `python -c "from services.tree_builder import normalize_match; print(normalize_match('Test', 'test'))"`
 
 ---
 
@@ -602,9 +602,9 @@ def fallback_font_mapping(font_categories):
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Script runs: `python main.py`
-- [ ] No import errors occur
-- [ ] JSON output is generated
+- [x] Script runs: `python main.py`
+- [x] No import errors occur
+- [x] JSON output is generated
 
 #### Manual Verification:
 - [ ] Tree structure matches markdown hierarchy

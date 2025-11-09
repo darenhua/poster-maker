@@ -7,7 +7,6 @@ from openai import OpenAI
 from services.llm_models import (
     FontCategoriesResponse,
     FontCategoryClassification,
-    ClusterValidation,
     HierarchyOrganization
 )
 from services.font_analyzer import FontCategory
